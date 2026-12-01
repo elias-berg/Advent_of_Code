@@ -9,17 +9,26 @@ using System.Collections.Generic;
 // Main method/class wrapper
 public class Solution
 {
-  public static int Part1(string[] lines)
+  public static int Part(int which, string[] lines)
   {
     Dictionary<string, int> map = new Dictionary<string, int>();
     foreach (string line in lines)
     {
       map[line] = map.GetValueOrDefault(line, 0) + 1;
     }
-    List<string> top3 = map.OrderByDescending(x => x.Value).Take(3).Select(x => x.Key).ToList();
-    System.Console.WriteLine("Top 3 IDs: " + string.Join(", ", top3));
+
+    List<string> three;
+    if (which == 1)
+    {
+      three = map.OrderByDescending(x => x.Value).Take(3).Select(x => x.Key).ToList();
+    }
+    else
+    {
+      three = map.OrderBy(x => x.Value).Take(3).Select(x => x.Key).ToList();
+    }
+
     int multiplicand = 1;
-    foreach (string id in top3)
+    foreach (string id in three)
     {
       multiplicand *= int.Parse(id);
     }
@@ -42,8 +51,12 @@ public class Solution
 
     Stopwatch s = new Stopwatch();
     s.Start();
-    int output = Part1(lines);
+    int output = Part(1, lines);
     s.Stop();
     System.Console.WriteLine("Part 1: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
+    s.Restart();
+    output = Part(2, lines);
+    s.Stop();
+    System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
   }
 }

@@ -94,11 +94,14 @@ def getInput(prompt, options):
 
 # Year
 
-yearAry = list(map(str, range(2015, 2025)))
+# TODO: Add in a check to see if the year is valid (i.e. 2015-2024)
+yearAry = list(map(str, range(2015, 2027)))
 year = getInput("What year?\n(" + ", ".join(yearAry) + ")\n", yearAry)
 
 # Day
 
+# TODO: restrict the day to the number of days possible (e.g. on Dec 2, 2026, only days 1 and 2 are available)
+# Keep in mind that in 2025, it changed to 12 days from 25.
 dayAry = list(map(str, range(1, 26)))
 day = getInput("What day?\n(" + ", ".join(dayAry) + ")\n", dayAry)
 

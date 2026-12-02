@@ -1,5 +1,8 @@
 // Part 1 -
 // Count the three most common integer IDs in a list of IDs and return the multiplication of their value.
+//
+// Part 2 -
+// Get the three least common integer IDs instead.
 
 using System;
 using System.Linq;

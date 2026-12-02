@@ -1,6 +1,9 @@
 // Part 1 -
 // Waypoints are in a repeating pattern of colors: red, orange, yellow, green, blue, violet.
 // Given a string of waypoints a robot is to go to, determine how many waypoints the robot passes.
+//
+// Part 2 -
+// Rearrange the waypoints in the instructions to maximize the distance the robot travels.
 
 using System;
 using System.Diagnostics;
@@ -44,6 +47,30 @@ public class Solution
     return dist; // Return the total distance traveled
   }
 
+  public static int Part2(string[] lines)
+  {
+    string instructions = lines[0]; // Only one line in this program!
+    // We basically just need to sort the instructions:
+    // - 'r' should always be first
+    // - 'v' is next as a distance of 5 from 'r'
+    // - 'b' is next as a distance of 5 from 'v'
+    // ... and so on, so basically just reorder  the instructions in reverse order of the WAYPOINTS string, starting with 'r'
+
+    List<char> sortedInstructions = new List<char>(instructions);
+    sortedInstructions.Sort((a, b) =>
+    {
+      int distA = WAYPOINTS.IndexOf(a);
+      int distB = WAYPOINTS.IndexOf(b);
+      // 'r' is treated with priority
+      if (distA == 0) distA = 7;
+      if (distB == 0) distB = 7;
+      return distB.CompareTo(distA); // Sort in reverse order of distance from 'r
+    }
+    ); // Sort in reverse order of WAYPOINTS
+
+    return Part1(new string[] { new string(sortedInstructions.ToArray()) }); // Reuse Part1 to calculate the distance of the sorted instructions
+  }
+
   // Boiler plate runner code
   public static void Main(string[] args)
   {
@@ -54,6 +81,10 @@ public class Solution
       {
         fileName = "sample_input.txt";
       }
+      else if (args[0] == "-sample2")
+      {
+        fileName = "sample_input2.txt";
+      }
     }
     string[] lines = System.IO.File.ReadAllLines(fileName);
 
@@ -63,9 +94,9 @@ public class Solution
     int output = Part1(lines);
     s.Stop();
     System.Console.WriteLine("Part 1: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
-    //s.Restart();
-    //output = Part(2, lines);
-    //s.Stop();
-    //System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
+    s.Restart();
+    output = Part2(lines);
+    s.Stop();
+    System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
   }
 }

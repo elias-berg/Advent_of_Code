@@ -9,6 +9,12 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Data;
 
+class NormalizedBarcode
+{
+  public string Barcode;
+  public int NumColors;
+}
+
 public class Solution
 {
   private static bool CheckPattern(string barcode, string pattern)
@@ -64,7 +70,7 @@ public class Solution
 
   private static char[] normalized = { '1', '2', '3', '4', '5', '6' }; // roygbv = 6
 
-  private static string NormalizeBarcode(string barcode)
+  private static NormalizedBarcode NormalizeBarcode(string barcode)
   {
     int idx = 0;
     string normalizedBarcode = "";
@@ -92,14 +98,14 @@ public class Solution
     // If we only ever mapped one character, then we can summarize it as a single character
     if (idx <= 1)
     {
-      return "-1";
+      return new NormalizedBarcode() { Barcode = "", NumColors = 1 };
     }
     // Another short-circuit on if the string is all unique characters
     if (idx == normalizedBarcode.Length)
     {
-      return "-" + idx;
+      return new NormalizedBarcode() { Barcode = "", NumColors = idx };
     }
-    return normalizedBarcode + "-" + ("" + idx);
+    return new NormalizedBarcode() { Barcode = normalizedBarcode, NumColors = idx };
   }
 
   public static int Part1(string[] lines)
@@ -110,14 +116,14 @@ public class Solution
     Dictionary<string, int> map = new Dictionary<string, int>();
 
     int total = 0;
-    List<string> ordered = new List<string>();
+    List<NormalizedBarcode> ordered = new List<NormalizedBarcode>();
     foreach (string line in lines)
     {
-      string normalized = NormalizeBarcode(line);
+      NormalizedBarcode normalized = NormalizeBarcode(line);
       // Short-circuit on all known strings
-      if (normalized.Split('-')[0] == "")
+      if (normalized.Barcode == "")
       {
-        total += int.Parse(normalized.Split('-')[1]);
+        total += normalized.NumColors;
       }
       else
       {
@@ -125,20 +131,16 @@ public class Solution
       }
     }
     // Sort the list by the total number of '?' marks in the string
-    ordered.Sort((a, b) => a.Count(x => x == '?').CompareTo(b.Count(x => x == '?')));
+    ordered.Sort((a, b) => a.Barcode.Count(x => x == '?').CompareTo(b.Barcode.Count(x => x == '?')));
 
-    foreach (string line in ordered)
+    foreach (NormalizedBarcode normalized in ordered)
     {
-      if (!map.ContainsKey(line))
+      if (!map.ContainsKey(normalized.Barcode))
       {
-        // Else, do a recursive test using a single instruction to try and find the smallest substring
-        string[] parts = line.Split("-");
-        string barcode = parts[0];
-        int numColors = int.Parse(parts[1]);
-        int minSubstringLength = ProcessBarcode(barcode, numColors, "");
-        map[line] = minSubstringLength;
+        int minSubstringLength = ProcessBarcode(normalized.Barcode, normalized.NumColors, "");
+        map[normalized.Barcode] = minSubstringLength;
       }
-      total += map[line];
+      total += map[normalized.Barcode];
     }
     return total;
   }

@@ -2,6 +2,9 @@
 // Given a list of "barcodes" that use the symbols r, o, y, g, b, v, and given that '?'
 // can represent any of those symbols, determine the size of the smallest subsctring that
 // can be used to create each barcode.
+//
+// Part 2 -
+// Turns out it's one big barcode and not a bunch of individual barcodes.
 
 using System;
 using System.Diagnostics;
@@ -145,7 +148,61 @@ public class Solution
     return total;
   }
 
-  //public static int Part2(string[] lines) { }
+  private static bool CheckPattern2(string barcode, string pattern)
+  {
+    for (int i = 0; i < barcode.Length; i++)
+    {
+      int j = i % pattern.Length;
+      if (barcode[i] != '?' && pattern[j] != '?' && barcode[i] != pattern[j])
+      {
+        return false;
+      }
+
+      // Force-set the value in the pattern if the base has a value at the index.
+      if (barcode[i] != '?' && pattern[j] == '?')
+      {
+        char[] p = pattern.ToCharArray();
+        p[j] = barcode[i];
+        pattern = new string(p);
+      }
+    }
+    return true;
+  }
+
+  public static int Part2(string[] lines)
+  {
+    string barcode = "";
+    foreach (string line in lines)
+    {
+      barcode += line;
+    }
+    barcode.TrimEnd('?'); // Minimal time savings, but better than nothing!
+
+    // So here's the plan:
+    // First, we need to find the minimum substring that matches USING the '?'.
+    // e.g.
+    //   o??v???y -> the min substring is "o??v?" since it's the minimal substring that
+    //   can be repeated to match the whole string:
+    //   o??v???y (original)
+    //   o??v?o?? (substring)
+    // Once we have a match on the '?'-based substring, THEN we can solve for
+    // the missing characters.
+
+    NormalizedBarcode normalized = NormalizeBarcode(barcode);
+
+    // Step 1: Find the minimal '?'-based substring - this may actually just be enough?
+    int idx = normalized.NumColors;
+    while (idx <= normalized.Barcode.Length)
+    {
+      string pattern = normalized.Barcode.Substring(0, idx);
+      if (CheckPattern2(normalized.Barcode, pattern))
+      {
+        return pattern.Length;
+      }
+      idx++;
+    }
+    return barcode.Length; // Worse case!
+  }
 
   public static void Main(string[] args)
   {
@@ -161,9 +218,9 @@ public class Solution
     int output = Part1(lines);
     s.Stop();
     System.Console.WriteLine("Part 1: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
-    //s.Restart();
-    //output = Part2(lines);
-    //s.Stop();
-    //System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
+    s.Restart();
+    output = Part2(lines);
+    s.Stop();
+    System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
   }
 }

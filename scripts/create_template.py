@@ -16,6 +16,7 @@ import os
 import sys
 import io
 import subprocess
+import urllib.request
 
 supported_languages = {
   "python": {
@@ -37,7 +38,7 @@ supported_languages = {
   "c#": {
     "ext": ".cs", 
     "comment": "//",
-    "instructions": ""
+    "instructions": "",
   },
   "c": {
     "ext": ".c", 
@@ -145,9 +146,16 @@ else:
                 "urlpatterns = Day" + day[3:] + "Solution().urls()")
     file.close()
 
-
 #########################
 # Get the current problem
+
+# TODO: Convert the below code:
+"""
+  url = "https://adventofcode.com/" + year + "/day/" + day
+  req = urllib.request.Request(url)
+  with urllib.request.urlopen(req) as response:
+      html = response.read().decode("utf-8")  # decode to text
+"""
 
 p = subprocess.Popen(["curl", "https://adventofcode.com/" + year + "/day/" + day, "-s"],
   stdout=subprocess.PIPE,
@@ -190,15 +198,37 @@ if year != "2024":
   # Add any additional header info if the language uses it,
   # e.g. the python usr/bin line to run the file as a script
   code = io.open(codeFileName, "w")
-  if "pre" in template:
-    code.write(template["pre"])
-  # Add any post-summary info, like run instructions
-  if "post" in template:
-    code.write(template["post"])
+  try:
+    basepath = os.path.dirname(os.path.realpath(__file__))
+    boilerplate = io.open(basepath + "/boilerplates/solution" + template["ext"], "r")
+    boilerplateCode = boilerplate.readlines()
+    code.writelines(boilerplateCode)
+  except FileNotFoundError as e:
+    print(e)
+    # Fall back
+    if "pre" in template:
+      code.write(template["pre"])
+    # Add any post-summary info, like run instructions
+    if "post" in template:
+      code.write(template["post"])
   code.close()
 
-# Just create blank input files
-io.open("input.txt", "w").close()
+# Fetch the input based on the cookie
+inputFile = io.open("input.txt", "w")
+session = os.getenv("SESSION", None)
+if session:
+  url = "https://adventofcode.com/" + year + "/day/" + day + "/input"
+  headers = {
+    "Cookie": "session=" + session
+  }
+  req = urllib.request.Request(url, headers=headers)
+  with urllib.request.urlopen(req) as response:
+      inputText = response.read().decode("utf-8")  # decode to text
+  inputFile.write(inputText.rstrip('\n'))
+# Worst case, it's an empty stub
+inputFile.close()
+
+# Create blank test input file
 io.open("sample_input.txt", "w").close()
 
 print("\n== DONE ==\n")

@@ -8,9 +8,7 @@
 
 using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Collections.Generic;
-using System.Data;
 
 class NormalizedBarcode
 {
@@ -20,57 +18,6 @@ class NormalizedBarcode
 
 public class Solution
 {
-  private static bool CheckPattern(string barcode, string pattern)
-  {
-    for (int i = 0; i < barcode.Length; i++)
-    {
-      if (barcode[i] != '?' && barcode[i] != pattern[i % pattern.Length])
-      {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static int ProcessBarcode(string barcode, int numColors, string acc)
-  {
-    int min = barcode.Length;
-
-    // Base case: we hit the end of the string.
-    if (acc.Length == barcode.Length)
-    {
-      return min;
-    }
-
-    // Only check a pattern that has the minimum length
-    if (acc.Length >= numColors && CheckPattern(barcode, acc))
-    {
-      return acc.Length;
-    }
-
-    // Else, try every other combo, but only if the current index is a '?'
-    for (int i = 1; i <= numColors; i++)
-    {
-      int curIdx = acc.Length;
-      char curChar = barcode[curIdx];
-      int curMin = min; // Default to the min
-      if (curChar != '?')
-      {
-        curMin = ProcessBarcode(barcode, numColors, acc + curChar);
-      }
-      else
-      {
-        curMin = ProcessBarcode(barcode, numColors, acc + i);
-      }
-      if (curMin < min)
-      {
-        min = curMin;
-      }
-    }
-
-    return min;
-  }
-
   private static char[] normalized = { '1', '2', '3', '4', '5', '6' }; // roygbv = 6
 
   private static NormalizedBarcode NormalizeBarcode(string barcode)
@@ -114,12 +61,8 @@ public class Solution
   public static int Part1(string[] lines)
   {
     // Count the number of ?s, the total number of symbols, and the number of unique symbols
-
-    // Memoize unique finds, in the event that we have any repeats
-    Dictionary<string, int> map = new Dictionary<string, int>();
-
     int total = 0;
-    List<NormalizedBarcode> ordered = new List<NormalizedBarcode>();
+    List<string> remaining = new List<string>();
     foreach (string line in lines)
     {
       NormalizedBarcode normalized = NormalizeBarcode(line);
@@ -130,25 +73,18 @@ public class Solution
       }
       else
       {
-        ordered.Add(normalized);
+        remaining.Add(normalized.Barcode);
       }
     }
-    // Sort the list by the total number of '?' marks in the string
-    ordered.Sort((a, b) => a.Barcode.Count(x => x == '?').CompareTo(b.Barcode.Count(x => x == '?')));
 
-    foreach (NormalizedBarcode normalized in ordered)
+    foreach (string barcode in remaining)
     {
-      if (!map.ContainsKey(normalized.Barcode))
-      {
-        int minSubstringLength = ProcessBarcode(normalized.Barcode, normalized.NumColors, "");
-        map[normalized.Barcode] = minSubstringLength;
-      }
-      total += map[normalized.Barcode];
+      total += Part2(new string[] { barcode });
     }
     return total;
   }
 
-  private static bool CheckPattern2(string barcode, string pattern)
+  private static bool CheckPattern(string barcode, string pattern)
   {
     for (int i = 0; i < barcode.Length; i++)
     {
@@ -188,14 +124,16 @@ public class Solution
     // Once we have a match on the '?'-based substring, THEN we can solve for
     // the missing characters.
 
+    // For Part 2, we don't really need to normalize it, but doing this
+    // allows the Part 2 solution to be backwards-compatible for Part 1!
     NormalizedBarcode normalized = NormalizeBarcode(barcode);
 
-    // Step 1: Find the minimal '?'-based substring - this may actually just be enough?
-    int idx = normalized.NumColors;
+    // Find the minimal '?'-based substring
+    int idx = normalized.NumColors; // Guaranteed to be all of roygbv
     while (idx <= normalized.Barcode.Length)
     {
       string pattern = normalized.Barcode.Substring(0, idx);
-      if (CheckPattern2(normalized.Barcode, pattern))
+      if (CheckPattern(normalized.Barcode, pattern))
       {
         return pattern.Length;
       }

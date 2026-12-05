@@ -39,13 +39,23 @@ public class Solution
       return acc.Length;
     }
 
-    // Else, try every other combo
+    // Else, try every other combo, but only if the current index is a '?'
     for (int i = 1; i <= numColors; i++)
     {
-      int cur = ProcessBarcode(barcode, numColors, acc + i);
-      if (cur < min)
+      int curIdx = acc.Length;
+      char curChar = barcode[curIdx];
+      int curMin = min; // Default to the min
+      if (curChar != '?')
       {
-        min = cur;
+        curMin = ProcessBarcode(barcode, numColors, acc + curChar);
+      }
+      else
+      {
+        curMin = ProcessBarcode(barcode, numColors, acc + i);
+      }
+      if (curMin < min)
+      {
+        min = curMin;
       }
     }
 

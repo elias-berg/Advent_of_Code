@@ -4,7 +4,7 @@
 
 ### Performance
 
-| Part | Time |
-| ---: | ---: |
-|    1 | 33ms |
-|    2 |      |
+| Part |  Time |
+| ---: | ----: |
+|    1 |  33ms |
+|    2 | 220ms |

@@ -1,19 +1,76 @@
 // Part 1 -
 // Given a massive list of instructions, find where the SHOVEL is at.
+//
+// Part 2 -
+// The instructions actually draw out a massive 'X'. Find the middle of it.
+
+#nullable enable
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
+public class Slope
+{
+  // y = mx + b
+  public double M;
+  public double B;
+
+  public string Key { get => $"y = {M}x + {B}"; }
+
+  public Slope(Point a, Point b)
+  {
+    double y = b.Y - a.Y;
+    double x = b.X - a.X;
+    if (y == 0 || x == 0)
+    {
+      M = 0;
+    }
+    else
+    {
+      M = y / x;
+    }
+    B = b.Y - (M * b.X);
+  }
+
+  public static Point Intersection(Slope a, Slope b)
+  {
+    /*
+      y = m1x + b1
+      y = m2x + b2
+      
+      We have m and b, so we need to solve for each x and y.
+      m1x + b1 = m2x + b2
+      (m1x - m2x) = b2 - b1
+      x = (b2 - b1)/(m1 - m2)
+
+      Once we have x, we can just plug it in to get y.
+    */
+    double x = (b.B - a.B) / (a.M - b.M);
+    return new Point()
+    {
+      X = (int)x,
+      Y = (int)((a.M * x) + a.B)
+    };
+  }
+
+  override
+  public string ToString()
+  {
+    return this.Key;
+  }
+}
+
 public class Point
 {
-  public int X { get; set; }
-  public int Y { get; set; }
+  public double X { get; set; }
+  public double Y { get; set; }
 
   public Point() { }
 
-  private int Parse(string val)
+  private double Parse(string val)
   {
     char sign = val[0];
     if (sign == '+' || sign == '-')
@@ -21,7 +78,7 @@ public class Point
       int dir = sign == '+' ? 1 : -1;
       return dir * int.Parse(val.Substring(1));
     }
-    return int.Parse(val);
+    return double.Parse(val);
   }
 
   public Point(string toParse)
@@ -100,20 +157,33 @@ public class Instruction
 
 public class Solution
 {
-  private static Point Recurse(string curID, Dictionary<string, Instruction> instructions)
+  private static Point? Recurse(string curID, Dictionary<string, Instruction> instructions)
   {
+    if (!instructions.ContainsKey(curID))
+    {
+      return null;
+    }
+
     Instruction cur = instructions[curID];
     if (cur.RelativeID != null)
     {
-      Point source = Recurse(cur.RelativeID, instructions);
+      Point? source = Recurse(cur.RelativeID, instructions);
+      if (source == null || cur.RelativeLocation == null)
+      {
+        return null;
+      }
       cur.Location = Point.Transform(source, cur.RelativeLocation);
       cur.RelativeID = null;
       cur.RelativeLocation = null;
     }
     else if (cur.BetweenIDs != null)
     {
-      Point p1 = Recurse(cur.BetweenIDs[0], instructions);
-      Point p2 = Recurse(cur.BetweenIDs[1], instructions);
+      Point? p1 = Recurse(cur.BetweenIDs[0], instructions);
+      Point? p2 = Recurse(cur.BetweenIDs[1], instructions);
+      if (p1 == null || p2 == null)
+      {
+        return null;
+      }
       cur.Location = Point.Between(p1, p2);
       cur.BetweenIDs = null;
     }
@@ -128,8 +198,6 @@ public class Solution
 
     // These are going to be pairs of the ID and the unresolved instruction
     Dictionary<string, Instruction> instructions = new Dictionary<string, Instruction>();
-    // These are resolved!
-    Dictionary<string, Point> locations = new Dictionary<string, Point>();
 
     // Possible instructions include:
     // "is at" -> resolve it!
@@ -145,10 +213,74 @@ public class Solution
     // Now, let's start from the shovel!
     Recurse("SHOVEL", instructions);
 
-    return instructions["SHOVEL"].Location.ToString();
+    return instructions["SHOVEL"].Location!.ToString();
   }
 
-  //public static int Part2(string[] lines) { return 0; }
+  public static string Part2(string[] lines)
+  {
+    // Repeat part 1 and then get a bunch of plotted points
+    Dictionary<string, Instruction> instructions = new Dictionary<string, Instruction>();
+    Dictionary<string, bool> remaining = new Dictionary<string, bool>();
+    foreach (string line in lines)
+    {
+      Instruction cur = new Instruction(line);
+      instructions[cur.ID] = cur;
+      if (cur.Location == null)
+      {
+        remaining[cur.ID] = true;
+      }
+    }
+
+    // Now go through and find the slopes that appear the most
+    bool foundChanges = false;
+    Dictionary<string, Point> points = new Dictionary<string, Point>();
+    Dictionary<string, int> slopes = new Dictionary<string, int>();
+    do
+    {
+      foundChanges = false;
+      List<string> keys = remaining.Keys.ToList();
+      for (int i = 0; i < keys.Count; i++)
+      {
+        string id = keys[i];
+        Instruction instruction = instructions[id];
+        Point? foundLoc = Recurse(instruction.ID, instructions);
+        if (foundLoc != null)
+        {
+          foundChanges = true;
+          remaining.Remove(id);
+
+          Point? loc = instruction.Location;
+          if (loc != null && !points.ContainsKey(loc.ToString()))
+          {
+            foreach (Point p in points.Values)
+            {
+              Slope s = new Slope(loc, p);
+              if (slopes.ContainsKey(s.ToString()))
+              {
+                slopes[s.ToString()] = slopes[s.ToString()] + 1;
+              }
+              else
+              {
+                slopes.Add(s.ToString(), 1);
+              }
+            }
+            points.Add(loc.ToString(), loc);
+          }
+        }
+      }
+    } while (foundChanges);
+
+    // Now for every 2 slopes, find where they intersect...
+
+    // Now we have a bunch of slopes, so we can find the most common slopes
+    List<KeyValuePair<string, int>> top5 = slopes.ToList().OrderByDescending((x) => x.Value).Take(20).ToList();
+    foreach (KeyValuePair<string, int> slope in top5)
+    {
+      Console.WriteLine($"{slope.Key} = {slope.Value}");
+    }
+
+    return "";
+  }
 
   public static void Main(string[] args)
   {
@@ -165,9 +297,9 @@ public class Solution
     s.Stop();
     System.Console.WriteLine("Part 1: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
 
-    //s.Restart();
-    //output = Part2(lines);
-    //s.Stop();
-    //System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
+    s.Restart();
+    output = Part2(lines);
+    s.Stop();
+    System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
   }
 }

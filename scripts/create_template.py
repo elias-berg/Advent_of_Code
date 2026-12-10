@@ -18,6 +18,8 @@ import io
 import subprocess
 import urllib.request
 
+from utils import getInput
+
 supported_languages = {
   "python": {
     "ext": ".py", 
@@ -49,14 +51,11 @@ supported_languages = {
     "ext": ".clj",
     "comment": ";;",
     "instructions": "- [Install Clojure](https://clojure.org/guides/install_clojure)\n- Run `clj solution.clj",
-    "pre": "(ns solution\n  (:require [clojure.string :as str]))\n\n",
-    "post": "(defn main []\n  (let [input (slurp \"input.txt\")]))\n\n(main)\n"
   },
   "go": {
     "ext": ".go",
     "comment": "//",
     "instructions": "",
-    "post": "package main\n\nimport (\n	\"fmt\"\n	\"os\"\n)\n\nfunc main() {\ndata, error := os.ReadFile(\"input.txt\")\n  if error != nil {\n    fmt.Println(error.Error())\n    return\n  }\n}"
   }
 }
 
@@ -78,20 +77,6 @@ print("Enter \"quit\" to leave the program at any point.\n")
 
 ############################################################
 # Get the AoC year, day, and language to create the template
-
-# Helper function to continually prompt the user for a value until they
-# enter something within the list of options.
-def getInput(prompt, options):
-  value = input(prompt)
-  if value != "quit":
-    while value not in options:
-      value = input(prompt)
-      if value == "quit":
-        sys.exit(0)
-  if value == "quit":
-    sys.exit(0)
-  
-  return value
 
 # Year
 
@@ -161,6 +146,7 @@ p = subprocess.Popen(["curl", "https://adventofcode.com/" + year + "/day/" + day
   stdout=subprocess.PIPE,
   shell=False)
 p.wait() # Race condition...
+
 html = str(p.stdout.read())
 # Assumption here that the problem name is always surrounded by "---"
 nameStartStr = "Day " + day + ": "

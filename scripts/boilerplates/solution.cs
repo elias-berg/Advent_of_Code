@@ -6,7 +6,7 @@ public class Solution
 {
   public static int Part1(string[] lines) { return 0; }
 
-  public static int Part2(string[] lines) { return 0; }
+  // public static int Part2(string[] lines) { return 0; }
 
   public static void Main(string[] args)
   {
@@ -23,9 +23,9 @@ public class Solution
     s.Stop();
     System.Console.WriteLine("Part 1: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
 
-    s.Restart();
-    output = Part2(lines);
-    s.Stop();
-    System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
+    // s.Restart();
+    // output = Part2(lines);
+    // s.Stop();
+    // System.Console.WriteLine("Part 2: " + output + " (" + s.Elapsed.Milliseconds + "ms)");
   }
 }

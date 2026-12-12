@@ -9,7 +9,7 @@ class Day17Solution(Solution):
   def __init__(self):
     super().__init__(17)
     self.part1 = True
-    self.part2 = False
+    self.part2 = True
 
     self.reg = {}
     self.reg[A] = 0
@@ -80,15 +80,18 @@ class Day17Solution(Solution):
     self.reg[B] = self.reg[B] ^ self.reg[C]
     return 2
   
-  def out(self, combo):
+  def out(self, combo, no_commas = False):
     '''
     The out instruction (opcode 5) calculates the value of its combo operand modulo 8, then outputs that value. (If a program outputs multiple values, they are separated by commas.)
     '''
     val = str(self.combo2val(combo) % 8)
-    if len(self.output) > 0:
-      self.output += "," + val
+    if no_commas:
+      self.output += val
     else:
-      self.output = val
+      if len(self.output) > 0:
+        self.output += "," + val
+      else:
+        self.output = val
     return 2
   
   def bdv(self, combo):
@@ -109,16 +112,9 @@ class Day17Solution(Solution):
     self.reg[C] = math.trunc(numerator / denominator)
     return 2
 
-  def Part1(self):
-    input = self.readInput()
-
-    self.reg[A] = int(input[0].split(" ")[-1])
-    self.reg[B] = int(input[1].split(" ")[-1])
-    self.reg[C] = int(input[2].split(" ")[-1])
-    self.output = ""
-
-    commands = input[4].split(" ")[-1].split(",")
+  def process_program(self, commands, no_commas = False):
     ptr = 0
+    program = "".join(commands)
 
     # Start processing!
     while ptr < len(commands):
@@ -136,7 +132,10 @@ class Day17Solution(Solution):
       elif cmd == "4":
         ptr += self.bxc()
       elif cmd == "5":
-        ptr += self.out( op)
+        ptr += self.out(op, no_commas)
+        if no_commas:
+          if program[:len(self.output)] != self.output:
+            return
       elif cmd == "6":
         ptr += self.bdv(op)
       elif cmd == "7":
@@ -144,6 +143,41 @@ class Day17Solution(Solution):
       else:
         raise ValueError(f"Combo operand should never be greater than 6: {cmd}")
 
+  def Part1(self):
+    input = self.readInput()
+
+    self.reg[A] = int(input[0].split(" ")[-1])
+    self.reg[B] = int(input[1].split(" ")[-1])
+    self.reg[C] = int(input[2].split(" ")[-1])
+    self.output = ""
+
+    commands = input[4].split(" ")[-1].split(",")
+    
+    self.process_program(commands)
+
     return self.output
+  
+  def Part2(self):
+    input = self.readInput()
+
+    self.reg[B] = int(input[1].split(" ")[-1])
+    self.reg[C] = int(input[2].split(" ")[-1])
+
+    commands = input[4].split(" ")[-1].split(",")
+    program = "".join(commands)
+    
+    self.reg[A] = 0
+    self.output = ""
+    import sys
+    for x in range(0, sys.maxsize):
+      print(x)
+      self.reg[A] = x
+      self.output = ""
+      self.process_program(commands, no_commas=True)
+      if self.output == program:
+        return self.reg[A]
+
+    return -1
+
   
 urlpatterns = Day17Solution().urls()
